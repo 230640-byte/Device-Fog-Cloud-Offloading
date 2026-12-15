@@ -1,0 +1,30 @@
+
+services:
+
+  dashboard:
+    build: .
+    command: python app.py
+    ports:
+      - "5000:5000"
+    depends_on:
+      - device
+      - fog
+      - cloud
+
+  device:
+    build: .
+    command: python device_service.py
+    expose:
+      - "5001"
+
+  fog:
+    build: .
+    command: python fog_service.py
+    expose:
+      - "5002"
+
+  cloud:
+    build: .
+    command: python cloud_service.py
+    expose:
+      - "5003"
