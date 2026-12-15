@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Device Fog Cloud Offloading</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f3f5f9;
+            margin: 0;
+            padding: 25px;
+            color: #202938;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: auto;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #667085;
+            margin-bottom: 25px;
+        }
+
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+            gap: 15px;
+        }
+
+        .card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px #00000010;
+        }
+
+        .card h3 {
+            color: #667085;
+            font-size: 14px;
+            margin-top: 0;
+        }
+
+        .value {
+            font-size: 27px;
+            font-weight: bold;
+        }
+
+        .section {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        th {
+            background: #f3f5f9;
+        }
+
+        button {
+            display: block;
+            margin: 25px auto;
+            padding: 13px 25px;
+            background: #2563eb;
+            color: white;
+            border: none;
+            border-radius: 7px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #1d4ed8;
+        }
+
+        #status {
+            text-align: center;
+            color: #667085;
+        }
+
+        .note {
+            color: #667085;
+            font-size: 13px;
+            margin-top: 15px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>Device, Fog and Cloud Offloading</h1>
+
+    <p class="subtitle">
+        Intelligent Task Distribution and Performance Evaluation
+    </p>
+
+    <button onclick="runSimulation()">Run Simulation</button>
+
+    <p id="status">Click the button to start the simulation.</p>
+
+    <div class="cards">
+
+        <div class="card">
+            <h3>Total Tasks</h3>
+            <div class="value" id="tasks">-</div>
+        </div>
+
+        <div class="card">
+            <h3>Deadline Success</h3>
+            <div class="value" id="deadline">-</div>
+        </div>
+
+        <div class="card">
+            <h3>Energy Saving</h3>
+            <div class="value" id="energySaving">-</div>
+        </div>
+
+        <div class="card">
+            <h3>Proposed P50 Latency</h3>
+            <div class="value" id="p50">-</div>
+        </div>
+
+        <div class="card">
+            <h3>Proposed P99 Latency</h3>
+            <div class="value" id="p99">-</div>
+        </div>
+
+        <div class="card">
+            <h3>Proposed P99.9 Latency</h3>
+            <div class="value" id="p999">-</div>
+        </div>
+
+        <div class="card">
+            <h3>Peak Fog Utilization</h3>
+            <div class="value" id="fogUtil">-</div>
+        </div>
+
+    </div>
+
+    <div class="section">
+
+        <h2>Task Offloading Distribution</h2>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Processing Location</th>
+                    <th>Number of Tasks</th>
+                </tr>
+            </thead>
+
+            <tbody id="distribution"></tbody>
+        </table>
+
+    </div>
+
+    <div class="section">
+
+        <h2>Performance Comparison</h2>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Metric</th>
+                    <th>Proposed Policy</th>
+                    <th>Cloud-only Baseline</th>
+                </tr>
+            </thead>
+
+            <tbody id="comparison"></tbody>
+        </table>
+
+        <p class="note">
+            All values are simulation estimates, not real hardware measurements.
+        </p>
+
+    </div>
+
+</div>
+
+<script>
+
+async function runSimulation() {
+
+    document.getElementById("status").innerText =
+        "Running simulation...";
+
+    try {
+
+        const response = await fetch("/api/run");
+
+        if (!response.ok) {
+            throw new Error("Simulation request failed");
+        }
+
+        const data = await response.json();
+
+        document.getElementById("tasks").innerText = data.tasks;
+        document.getElementById("deadline").innerText =
+            data.deadline_success + "%";
+
+        document.getElementById("energySaving").innerText =
+            data.energy_saving + "%";
+
+        document.getElementById("p50").innerText =
+            data.p50 + " ms";
+
+        document.getElementById("p99").innerText =
+            data.p99 + " ms";
+
+        document.getElementById("p999").innerText =
+            data.p999 + " ms";
+
+        document.getElementById("fogUtil").innerText =
+            data.fog_peak_util + "%";
+
+        const distribution = document.getElementById("distribution");
+
+        distribution.innerHTML = "";
+
+        for (const location in data.counts) {
+
+            distribution.innerHTML += `
+                <tr>
+                    <td>${location}</td>
+                    <td>${data.counts[location]}</td>
+                </tr>
+            `;
+        }
+
+        const comparison = document.getElementById("comparison");
+
+        comparison.innerHTML = `
+            <tr>
+                <td>P50 Latency</td>
+                <td>${data.p50} ms</td>
+                <td>${data.baseline_p50} ms</td>
+            </tr>
+
+            <tr>
+                <td>P99 Latency</td>
+                <td>${data.p99} ms</td>
+                <td>${data.baseline_p99} ms</td>
+            </tr>
+
+            <tr>
+                <td>P99.9 Latency</td>
+                <td>${data.p999} ms</td>
+                <td>${data.baseline_p999} ms</td>
+            </tr>
+
+            <tr>
+                <td>Average Energy</td>
+                <td>${data.average_energy}</td>
+                <td>${data.baseline_energy}</td>
+            </tr>
+        `;
+
+        document.getElementById("status").innerText =
+            "Simulation completed successfully.";
+
+    } catch (error) {
+
+        document.getElementById("status").innerText =
+            "Error: " + error.message;
+
+    }
+}
+
+</script>
+
+</body>
+</html>
