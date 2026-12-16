@@ -1,5 +1,5 @@
 
-def process_on_cloud(task):
+def process_on_cloud(task, cloud_name="Cloud-1", region="Region-2"):
 
     network_latency = task["cloud_network_latency"]
 
@@ -10,7 +10,8 @@ def process_on_cloud(task):
     energy = 5.0
 
     return {
-        "target": "Cloud",
-        "latency": total_latency,
+        "target": cloud_name,
+        "region": region,
+        "latency": round(total_latency, 2),
         "energy": energy
     }

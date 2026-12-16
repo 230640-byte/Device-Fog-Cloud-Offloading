@@ -1,13 +1,20 @@
 
 from flask import Flask, request, jsonify
+import os
 
 app = Flask(__name__)
+
+# Fog node configuration
+NODE_ID = os.environ.get("NODE_ID", "Fog-1")
+REGION = os.environ.get("REGION", "Region-1")
 
 
 @app.route("/health")
 def health():
     return jsonify({
         "service": "Fog",
+        "node_id": NODE_ID,
+        "region": REGION,
         "status": "running"
     })
 
@@ -42,6 +49,8 @@ def process():
 
     return jsonify({
         "target": "Fog",
+        "node_id": NODE_ID,
+        "region": REGION,
         "latency": round(total_latency, 2),
         "energy": round(energy, 2)
     })

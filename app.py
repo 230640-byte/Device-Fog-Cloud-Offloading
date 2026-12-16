@@ -2,6 +2,7 @@
 from flask import Flask, render_template, jsonify, request
 from simulator import run_simulation
 import urllib.request
+import urllib.error
 import json
 
 app = Flask(__name__)
@@ -32,20 +33,26 @@ def offload():
     task.setdefault("deadline", 250)
     task.setdefault("privacy", False)
 
+    # Processing nodes in Region 1 and Region 2
     services = {
-        "Device": "http://device:5001/process",
-        "Fog": "http://fog:5002/process",
-        "Cloud": "http://cloud:5003/process"
+        "Device-1": "http://device1:5001/process",
+        "Device-2": "http://router:8000/proxy/device2/process",
+        "Fog-1": "http://fog1:5002/process",
+        "Fog-2": "http://fog2:5002/process",
+        "Fog-3": "http://router:8000/proxy/fog3/process",
+        "Cloud-1": "http://router:8000/proxy/cloud/process"
     }
 
     results = []
+    failed_nodes = []
+
+    data = json.dumps(task).encode()
 
     for name, url in services.items():
 
-        if task["privacy"] and name == "Cloud":
+        # Do not send private tasks to cloud
+        if task["privacy"] and name == "Cloud-1":
             continue
-
-        data = json.dumps(task).encode()
 
         req = urllib.request.Request(
             url,
@@ -55,16 +62,22 @@ def offload():
         )
 
         try:
-            response = urllib.request.urlopen(req, timeout=5)
+            response = urllib.request.urlopen(req, timeout=10)
             result = json.loads(response.read().decode())
+
             results.append(result)
 
         except Exception as error:
             print(name, "service error:", error)
+            failed_nodes.append(name)
 
     if not results:
-        return jsonify({"error": "No services available"}), 503
+        return jsonify({
+            "error": "No services available",
+            "failed_nodes": failed_nodes
+        }), 503
 
+    # Select nodes that meet the deadline
     suitable = [
         result for result in results
         if result["latency"] <= task["deadline"]
@@ -75,16 +88,21 @@ def offload():
             suitable,
             key=lambda x: x["latency"] + x["energy"] * 3
         )
+        decision = "Deadline and energy based offloading"
+
     else:
         selected = min(
             results,
             key=lambda x: x["latency"]
         )
+        decision = "No node met deadline; selected fastest available node"
 
     return jsonify({
         "selected": selected,
         "all_results": results,
-        "decision": "Deadline and energy based offloading"
+        "failed_nodes": failed_nodes,
+        "available_nodes": len(results),
+        "decision": decision
     })
 
 
